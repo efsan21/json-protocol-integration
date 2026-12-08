@@ -17,7 +17,7 @@ int main() {
     comm::ProtocolManager protocol_mgr(AUTH_TOKEN);
 
     // Callback icerisinden karsi tarafa ACK cevabi donebilmek icin aktif istemci soketi tutulur
-    comm::SocketHandle active_client = comm::INVALID_SOCK;
+    SocketHandle active_client = INVALID_SOCK;
 
     // 1. HEARTBEAT (0) olayi icin callback kaydi: Baglanti canlilik kontrolune ACK doner
     protocol_mgr.registerHandler(comm::EventType::HEARTBEAT, [&](const comm::Packet& pkt) {
@@ -53,11 +53,12 @@ int main() {
     // Ana sunucu dongusu: Yeni istemci baglantilarini sirayla kabul eder ve oturumu yonetir
     while (true) {
         active_client = server.acceptClient();
-        if (active_client != comm::INVALID_SOCK) {
+        if (active_client != INVALID_SOCK) {
             protocol_mgr.handleClientSession(active_client);
-            active_client = comm::INVALID_SOCK;
+            active_client = INVALID_SOCK;
         }
     }
 
     return 0;
 }
+
