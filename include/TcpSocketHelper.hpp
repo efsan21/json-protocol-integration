@@ -1,8 +1,9 @@
-#pragma once
+﻿#pragma once
 
 #include <iostream>
 #include <string>
 
+// Windows (Winsock2) ve Linux/macOS (POSIX) soket API farkliliklarini soyutlayan makro yapisi
 #ifdef _WIN32
     #define WIN32_LEAN_AND_MEAN
     #include <winsock2.h>
@@ -21,10 +22,12 @@
 
 namespace comm {
 
+/// @brief Cross-platform TCP sunucu yonetimi ve guvenli veri gonderimi saglayan yardimci sinif.
 class TcpServer {
 public:
     TcpServer() {
 #ifdef _WIN32
+        // Windows ortaminda soket kutuphanesini (Winsock 2.2) baslatir.
         WSADATA wsaData;
         WSAStartup(MAKEWORD(2, 2), &wsaData);
 #endif
@@ -37,6 +40,7 @@ public:
 #endif
     }
 
+    /// @brief Belirtilen TCP portunda soket olusturur, baglar (bind) ve dinlemeye (listen) baslar.
     bool start(int port) {
         server_sock_ = socket(AF_INET, SOCK_STREAM, 0);
         if (server_sock_ == INVALID_SOCK) {
@@ -44,7 +48,7 @@ public:
             return false;
         }
 
-        // Program kapanip hemen acildiginda "Address already in use" hatasini onler
+        // Sunucu yeniden baslatildiginda portun kilitli kalmasini (Address already in use) onler.
         int opt = 1;
 #ifdef _WIN32
         setsockopt(server_sock_, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&opt), sizeof(opt));
@@ -54,7 +58,7 @@ public:
 
         sockaddr_in addr{};
         addr.sin_family = AF_INET;
-        addr.sin_addr.s_addr = INADDR_ANY;
+        addr.sin_addr.s_addr = INADDR_ANY; // Tum ag arayuzlerinden gelen baglantilari kabul et
         addr.sin_port = htons(static_cast<uint16_t>(port));
 
         if (bind(server_sock_, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0) {
@@ -71,6 +75,7 @@ public:
         return true;
     }
 
+    /// @brief Gelen bir istemci baglantisini kabul eder ve istemci soket tanimlayicisini doner.
     SocketHandle acceptClient() {
         sockaddr_in client_addr{};
 #ifdef _WIN32
@@ -87,6 +92,7 @@ public:
         return client;
     }
 
+    /// @brief TCP'de tek send() cagrisi tum veriyi gondermeyebilecegi icin tum byte'lar gidene kadar donguyle gonderir.
     static bool sendAll(SocketHandle sock, const std::string& data) {
         size_t total_sent = 0;
         while (total_sent < data.size()) {
@@ -101,6 +107,7 @@ public:
         return true;
     }
 
+    /// @brief Acik olan soketi platforma uygun sekilde kapatir.
     static void closeSocket(SocketHandle sock) {
         if (sock != INVALID_SOCK) {
 #ifdef _WIN32
